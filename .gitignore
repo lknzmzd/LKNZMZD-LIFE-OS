@@ -14,3 +14,7 @@ backups/
 private/
 *.pem
 *.key
+
+
+*.dump
+*.sql.gz

@@ -12,3 +12,10 @@ frontend/dist/
 **/*.sqlite*
 **/data/
 **/private/
+
+
+**/*.dump
+**/*.sql.gz
+**/backups/
+**/*.pem
+**/*.key

@@ -1,13 +1,30 @@
-name: Foundation checks
+name: LIFE OS checks
 on:
   push:
-    branches: [main]
+    branches: [main, "upgrade/**"]
   pull_request:
 permissions:
   contents: read
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lifeos_test
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: lifeos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lifeos_test -d lifeos_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      LIFEOS_TEST_DATABASE_URL: postgresql://lifeos_test:ci-only-password@127.0.0.1:5432/lifeos_test
+      LIFEOS_DATABASE_URL: postgresql://lifeos_test:ci-only-password@127.0.0.1:5432/lifeos_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -15,6 +32,15 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r backend/requirements-dev.txt
       - run: python -m unittest discover -s backend/tests -v
+      - name: Dump and restore drill (fresh database, sessions excluded)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          python -m backend.tests.backup_smoke seed
+          docker exec "$PG_CONTAINER" createdb -U lifeos_test lifeos_recovered
+          docker exec "$PG_CONTAINER" pg_dump -U lifeos_test -d lifeos_test --format=custom --exclude-table-data=sessions | docker exec -i "$PG_CONTAINER" pg_restore -U lifeos_test -d lifeos_recovered --exit-on-error
+          LIFEOS_DATABASE_URL=postgresql://lifeos_test:ci-only-password@127.0.0.1:5432/lifeos_recovered python -m backend.tests.backup_smoke verify
   frontend:
     runs-on: ubuntu-latest
     defaults:

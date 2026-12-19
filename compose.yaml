@@ -1,6 +1,28 @@
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: lifeos
+      POSTGRES_USER: lifeos
+      POSTGRES_PASSWORD: ${LIFEOS_DB_PASSWORD:?Set LIFEOS_DB_PASSWORD in .env}
+    volumes:
+      - lifeos_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifeos -d lifeos"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
   life-os:
     build: .
+    environment:
+      PGHOST: db
+      PGUSER: lifeos
+      PGDATABASE: lifeos
+      PGPASSWORD: ${LIFEOS_DB_PASSWORD:?Set LIFEOS_DB_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8000"
     read_only: true
@@ -10,3 +32,6 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    restart: unless-stopped
+volumes:
+  lifeos_db:

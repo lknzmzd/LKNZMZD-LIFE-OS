@@ -30,7 +30,7 @@ def main():
         expect(page.get_by_role("row").filter(has_text="browser smoke grocery")).to_be_visible(timeout=15000)
         page.set_viewport_size({"width":390,"height":844})
         expect(page.get_by_role("heading",name="Personal finance",exact=True,level=2)).to_be_visible()
-        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),"Mobile page overflow"
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"), "Mobile page overflow: " + str(page.evaluate("""() => [...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+2 && !el.closest('.finance-scroll')).slice(0,15).map(el=>[el.tagName,el.className,Math.round(el.getBoundingClientRect().right)])"""))
         page.get_by_role("button",name="Sign out",exact=True).click()
         expect(page.get_by_role("heading",name="Owner sign in",exact=True)).to_be_visible(timeout=15000)
         expect(page.get_by_role("heading",name="Personal finance",exact=True,level=2)).to_have_count(0)

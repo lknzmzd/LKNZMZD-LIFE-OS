@@ -41,6 +41,28 @@ jobs:
           docker exec "$PG_CONTAINER" createdb -U lifeos_test lifeos_recovered
           docker exec "$PG_CONTAINER" pg_dump -U lifeos_test -d lifeos_test --format=custom --exclude-table-data=sessions | docker exec -i "$PG_CONTAINER" pg_restore -U lifeos_test -d lifeos_recovered --exit-on-error
           LIFEOS_DATABASE_URL=postgresql://lifeos_test:ci-only-password@127.0.0.1:5432/lifeos_recovered python -m backend.tests.backup_smoke verify
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build UI for browser smoke
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Authenticated Chromium smoke test
+        run: |
+          set -euo pipefail
+          python -m uvicorn backend.app:app --host 127.0.0.1 --port 8080 > /tmp/lifeos-ci.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/api/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/api/health
+          python -m backend.tests.browser_smoke
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -54,3 +76,4 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: npm run build
+

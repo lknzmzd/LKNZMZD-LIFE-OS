@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
+import Finance from "./Finance";
 
 type Module = {id:string; title:string; description:string; status:"available"|"planned"};
 type Task = {id:number; title:string; priority:"Normal"|"High"; done:boolean};
@@ -114,7 +115,7 @@ function App() {
     });
   }
   if(loading || !data)return <div className="auth-shell"><section className="panel auth-panel">
-    <div className="brand"><div className="mark">L</div><div><strong>LKNZMZD</strong><small>LIFE OS / v0.2.0</small></div></div>
+    <div className="brand"><div className="mark">L</div><div><strong>LKNZMZD</strong><small>LIFE OS / v0.3.0</small></div></div>
     <h1>{loading?"Checking session…":"Owner sign in"}</h1>
     {!loading&&<><p className="muted">Use the owner account created on this machine.</p>
     <form className="auth-form" onSubmit={login}>
@@ -129,13 +130,13 @@ function App() {
   const open=tasks.filter(t=>!t.done);
   const visible=tasks.filter(t=>filter==="all"||(filter==="done"?t.done:!t.done));
   return <div className="shell">
-    <aside><div className="brand"><div className="mark">L</div><div><strong>LKNZMZD</strong><small>LIFE OS / 02</small></div></div>
-      <nav aria-label="Workspace"><a href="#overview">Overview</a><a href="#planner">Life planner</a><a href="#modules">Modules</a></nav>
+    <aside><div className="brand"><div className="mark">L</div><div><strong>LKNZMZD</strong><small>LIFE OS / 03</small></div></div>
+      <nav aria-label="Workspace"><a href="#overview">Overview</a><a href="#planner">Life planner</a><a href="#finance">Finance</a><a href="#modules">Modules</a></nav>
       <div className="side-note"><span className="dot online"/>Owner session<small className="owner-email">{person.email}</small><button className="secondary signout" disabled={busy} onClick={logout}>Sign out</button></div>
     </aside>
     <main>
       <header id="overview"><div><p className="eyebrow">PERSONAL OPERATIONS</p><h1>Overview</h1><p className="muted">{new Intl.DateTimeFormat(undefined,{dateStyle:"full"}).format(new Date())}</p></div><span className="pill">LOCAL OWNER MODE</span></header>
-      <div className="notice" role="status">Tasks are saved in PostgreSQL. Local-only development release; do not expose to the internet.</div>
+      <div className="notice" role="status">Tasks and finance records are saved in PostgreSQL. Local-only development release; do not expose to the internet.</div>
       {error&&<p className="error" role="alert">{error}</p>}
       <section className="stats" aria-label="Workspace metrics">
         {[["Open tasks",open.length],["Completed",tasks.length-open.length],["High priority",open.filter(t=>t.priority==="High").length],["Available modules",modules.filter(m=>m.status==="available").length]].map(([label,value])=><article className="panel metric" key={label}><small>{label}</small><strong>{value}</strong></article>)}
@@ -146,11 +147,13 @@ function App() {
         <div className="filters" aria-label="Filter tasks">{["all","open","done"].map(item=><button type="button" className={filter===item?"selected":"secondary"} aria-pressed={filter===item} onClick={()=>setFilter(item)} key={item}>{item}</button>)}</div>
         {!visible.length?<p className="empty">No tasks in this view.</p>:<ul className="tasks">{visible.map(task=><li key={task.id}><label><input type="checkbox" checked={task.done} disabled={busy} onChange={()=>toggle(task)}/><span className={task.done?"done":""}>{task.title}</span></label><span className="muted">{task.priority}</span><button className="secondary" disabled={busy} aria-label={"Delete "+task.title} onClick={()=>remove(task)}>Delete</button></li>)}</ul>}
       </section>
+      <Finance api={api} onExpired={()=>{clearPrivate();setError("Session expired. Sign in again.");}}/>
       <section id="modules"><div className="heading"><h2>Module directory</h2><button className="secondary" disabled={busy} onClick={()=>void perform(async()=>setData(await snapshot()))}>Refresh workspace</button></div>
-        <div className="modules">{modules.map(module=><article className="panel module" key={module.id}><div className="heading"><span className={"pill "+module.status}>{module.status}</span></div><h3>{module.title}</h3><p className="muted">{module.description}</p>{module.id==="tasks"&&<a href="#planner">Open workspace</a>}</article>)}</div>
+        <div className="modules">{modules.map(module=><article className="panel module" key={module.id}><div className="heading"><span className={"pill "+module.status}>{module.status}</span></div><h3>{module.title}</h3><p className="muted">{module.description}</p>{module.id==="tasks"&&<a href="#planner">Open workspace</a>}{module.id==="finance"&&<a href="#finance">Open finance</a>}</article>)}</div>
       </section>
-      <footer>LKNZMZD LIFE OS · v0.2.0 · No external integrations enabled</footer>
+      <footer>LKNZMZD LIFE OS · v0.3.0 · No external integrations enabled</footer>
     </main>
   </div>;
 }
 createRoot(document.getElementById("root")!).render(<StrictMode><App/></StrictMode>);
+

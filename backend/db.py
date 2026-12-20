@@ -3,6 +3,7 @@ import os
 from contextlib import contextmanager
 import psycopg
 from psycopg.rows import dict_row
+from backend.finance_schema import FINANCE_MIGRATION
 
 MIGRATIONS = (
     """
@@ -28,6 +29,7 @@ MIGRATIONS = (
     );
     INSERT INTO login_throttle(id) VALUES (1);
     """,
+    FINANCE_MIGRATION,
 )
 
 
@@ -48,3 +50,4 @@ def migrate():
             if version not in applied:
                 conn.execute(sql)
                 conn.execute("INSERT INTO schema_versions(version) VALUES (%s)", (version,))
+

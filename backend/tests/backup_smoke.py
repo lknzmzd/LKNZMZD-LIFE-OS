@@ -18,12 +18,16 @@ def main():
             provision(EMAIL,PASSWORD)
             assert client.post("/api/login",json={"email":EMAIL,"password":PASSWORD}).status_code==200
             assert client.post("/api/tasks",json={"title":"Recovery drill","priority":"High"}).status_code==201
+            assert client.post("/api/finance/transactions",json={"booked_on":"2026-02-06","kind":"income","category":"Salary","amount_minor":100123,"currency":"EUR","note":"backup fixture"}).status_code==201
+            assert client.put("/api/finance/budgets",json={"month":"2026-02","currency":"EUR","category":"Housing","amount_minor":50000}).status_code==200
         elif mode=="verify":
             with connection() as conn:
                 assert conn.execute("SELECT count(*) AS n FROM sessions").fetchone()["n"]==0
             assert client.post("/api/login",json={"email":EMAIL,"password":PASSWORD}).status_code==200
             tasks = client.get("/api/tasks").json()
             assert len(tasks)==1 and tasks[0]["title"]=="Recovery drill" and tasks[0]["priority"]=="High"
+            finance=client.get("/api/finance/snapshot?month=2026-02&currency=EUR").json()
+            assert finance["income_minor"]==100123 and finance["budgets"][0]["amount_minor"]==50000
         else:
             raise ValueError("Expected seed or verify")
     print("Recovery drill:",mode,"passed")
@@ -31,3 +35,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

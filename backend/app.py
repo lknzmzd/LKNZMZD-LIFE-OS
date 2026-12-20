@@ -11,8 +11,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from backend.db import connection, migrate
 from backend.security import SESSION_SECONDS, new_session_token, normalize_email, token_hash, verify_password
 
-VERSION = "0.2.0"
-COOKIE = "lifeos_session"
+from backend.auth import COOKIE, authenticated, session_token
+from backend.finance import router as finance_router
+
+VERSION = "0.3.0"
 ORIGINS = {f"http://{host}:{port}" for host in ("127.0.0.1","localhost") for port in (5173,8000,8080)}
 
 
@@ -56,7 +58,7 @@ class Module(BaseModel):
 
 MODULES = (
     Module(id="tasks", title="Life planner", description="Persistent priorities and daily tasks", status="available"),
-    Module(id="finance", title="Personal finance", description="Budget, savings and recurring expenses", status="planned"),
+    Module(id="finance", title="Personal finance", description="Budget, savings and recurring expenses", status="available"),
     Module(id="projects", title="Project portfolio", description="Read-only summaries from Control Center", status="planned"),
     Module(id="career", title="Career", description="Career Manager goals and milestones", status="planned"),
     Module(id="documents", title="Documents", description="Private document expiry and renewal metadata", status="planned"),
@@ -87,26 +89,6 @@ class Task(BaseModel):
     title: str
     priority: Literal["Normal","High"]
     done: bool
-
-
-def session_token(request):
-    token = request.cookies.get(COOKIE)
-    return token if token and len(token)==43 else None
-
-
-def authenticated(conn, request):
-    conn.execute("SELECT pg_advisory_xact_lock_shared(75203403)")
-    token = session_token(request)
-    if not token:
-        raise HTTPException(401,"Sign in required")
-    owner = conn.execute(
-        """SELECT a.id,a.email FROM sessions s JOIN owner_account a ON a.id=s.owner_id
-           WHERE s.token_hash=%s AND s.expires_at>now() FOR SHARE OF s""",
-        (token_hash(token),),
-    ).fetchone()
-    if not owner:
-        raise HTTPException(401,"Session expired or revoked")
-    return owner
 
 
 @app.get("/api/health")
@@ -212,7 +194,10 @@ def delete_task(task_id: int,request: Request):
     return Response(status_code=204)
 
 
+app.include_router(finance_router)
+
 dist = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if dist.is_dir():
     app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+
 

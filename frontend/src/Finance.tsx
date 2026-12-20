@@ -114,7 +114,7 @@ function Finance({api,onExpired}:Props){
   const loaded=data!==null&&data.month===month&&data.currency===currency;
   return <section id="finance" className="finance">
     <div className="heading finance-heading"><div><h2>Personal finance</h2><p className="muted">Ledger, budgets, bills and savings · private local records</p></div>
-      <div className="finance-controls"><label>Month<input type="month" min="2000-01" max="2099-12" value={month} disabled={busy} onChange={e=>{if(/^20\d\d-(0[1-9]|1[0-2])$/.test(e.target.value))setMonth(e.target.value);}}/></label><label>Currency<select value={currency} disabled={busy} onChange={e=>setCurrency(e.target.value as Currency)}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label></div>
+      <div className="finance-controls"><label>Month<input aria-label="Month" type="month" min="2000-01" max="2099-12" value={month} disabled={busy} onChange={e=>{if(/^20\d\d-(0[1-9]|1[0-2])$/.test(e.target.value))setMonth(e.target.value);}}/></label><label>Currency<select aria-label="Currency" value={currency} disabled={busy} onChange={e=>setCurrency(e.target.value as Currency)}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label></div>
     </div>
     {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="finance-notice" role="status">{notice}</p>}
     {!loaded?<div className="panel"><p>{error?"Could not load finance records.":"Loading finance records…"}</p><button disabled={busy} onClick={()=>void perform(async()=>{},true)}>Retry</button></div>:<>
